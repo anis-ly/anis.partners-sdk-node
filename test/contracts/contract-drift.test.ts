@@ -59,7 +59,7 @@ const isSdkRoute = (method: string, path: string) => !STAGING_TEST_ONLY_ROUTES.i
 describe('contract drift', () => {
   it('pins the final owner contract bytes', () => {
     for (const [file, expected] of [
-      ['partner-public-v1.json', '36a8bc9c73b2198a661f54befeba3c6cf9921be898fd4b930de398d9f8b73283'],
+      ['partner-public-v1.json', 'abb5dd431305e6822e7cc055f7b981d6bdf2c41544b86b6c370f8da490a3af21'],
       ['error-catalogue.json', 'b4c3388500b4735ffa560b010aaee78e52867098d5db10015a92787ba9fe03c3'],
     ] as const)
       expect(createHash('sha256').update(readFileSync(new URL(`../../contracts/${file}`, import.meta.url))).digest('hex'))

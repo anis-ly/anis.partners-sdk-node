@@ -3,6 +3,7 @@ import { parseMoney, type Money } from './money.js';
 import {
   asObject,
   knownValue,
+  optionalBoolean,
   optionalParsed,
   optionalString,
   requiredArray,
@@ -66,6 +67,11 @@ export interface DirectRechargeRecipientField {
   /** Owner display order. */ order: number;
   /** Optional regular expression. */ validation?: string;
   /** Optional validation text. */ validationMessage?: LocalizedText;
+  /**
+   * Whether a create must carry a value; an optional field may be left out or sent empty.
+   * Absent when the server does not say: then treat a field that has a validation as required.
+   */
+  isRequired?: boolean;
 }
 /** Available location for a list field. */
 export interface DirectRechargeLocation {
@@ -158,6 +164,7 @@ export function parseDirectRechargeRecipientField(value: unknown): DirectRecharg
   const o = asObject(value, 'DirectRechargeRecipientField');
   const validation = optionalString(o, 'validation', 'DirectRechargeRecipientField');
   const validationMessage = optionalParsed(o.validationMessage, parseLocalizedText);
+  const isRequired = optionalBoolean(o, 'isRequired', 'DirectRechargeRecipientField');
   const name = optionalParsed(o.name, parseLocalizedText);
   return {
     key: requiredString(o, 'key', 'DirectRechargeRecipientField'),
@@ -167,6 +174,7 @@ export function parseDirectRechargeRecipientField(value: unknown): DirectRecharg
     order: requiredInteger(o, 'order', 'DirectRechargeRecipientField'),
     ...(validation === undefined ? {} : { validation }),
     ...(validationMessage === undefined ? {} : { validationMessage }),
+    ...(isRequired === undefined ? {} : { isRequired }),
   };
 }
 /** Parses complete detail without stripping dynamic fields. */

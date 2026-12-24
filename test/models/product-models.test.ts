@@ -98,11 +98,21 @@ describe('product models', () => {
       operationId: rechargeId,
       payout: { amount: '1500.000' },
       hasPartialRefund: false,
+      price: { amount: '232.500' },
+      commission: { amount: '5.000' },
+      exchangeRate: '0.155000',
+      note: 'Family support',
     });
     expect(meters.nextCursor).toBeNull();
     expect(recharges.nextCursor).toBeNull();
     expect(meters.items[0]).not.toHaveProperty('receipt');
     expect(recharges.items[0]).not.toHaveProperty('recipient');
+  });
+  it('reads the contact phone, reference number and payment failure reason only when stated', () => {
+    const wire = publicFixture('circle-payment-failed');
+    const stated = { contactPhone: '+218910000000', referenceNumber: 'REF-1', paymentFailureReason: 'رصيد غير كاف' };
+    expect(parseDirectRecharge({ ...wire, ...stated })).toMatchObject(stated);
+    for (const member of Object.keys(stated)) expect(parseDirectRecharge(wire)).not.toHaveProperty(member);
   });
   it('retains every token in order, spaces, sequence gaps and upstream scale', () => {
     const receipt = parseMeterReceipt({
