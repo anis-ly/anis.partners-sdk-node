@@ -8,8 +8,8 @@ import {
 } from '../models/catalogue.js';
 import type { MaskedCard, RevealedCredential, RevealedCredentialCollection } from '../models/cards.js';
 import { parseMaskedCard, parseRevealedCredential, parseRevealedCredentialCollection } from '../models/cards.js';
-import type { Order, CreateOrderRequest } from '../models/orders.js';
-import { parseOrder } from '../models/orders.js';
+import type { BulkOrderLineRequest, CreateBulkOrderRequest, CreateOrderRequest, Order } from '../models/orders.js';
+import { bulkOrderTotal, MAX_BULK_ORDER_CARDS, MAX_BULK_ORDER_LINES, parseOrder } from '../models/orders.js';
 import type { PartnerProfile, Wallet } from '../models/wallets.js';
 import { parsePartnerProfile, parseWallet } from '../models/wallets.js';
 import type { SignatureDiagnostic } from '../models/enrollment.js';
@@ -287,6 +287,29 @@ export class OrderOperations {
   ): Promise<OrderResult> {
     return this.send(walletId, operationId, order, true, options);
   }
+  /**
+   * Buys several different cards on one invoice, all or nothing, under an id the caller has persisted.
+   *
+   * @remarks The outcomes are those of {@link create}. When particular cards caused a refusal, `refusal.refusedLines`
+   * names each of them, so the others can be ordered under a new operation id.
+   */
+  createBulk(
+    walletId: string,
+    operationId: string,
+    order: CreateBulkOrderRequest,
+    options?: CallOptions,
+  ): Promise<OrderResult> {
+    return this.sendBulk(walletId, operationId, order, false, options);
+  }
+  /** Repeats the same lines and operation id to recover an unknown bulk order. */
+  resumeBulk(
+    walletId: string,
+    operationId: string,
+    order: CreateBulkOrderRequest,
+    options?: CallOptions,
+  ): Promise<OrderResult> {
+    return this.sendBulk(walletId, operationId, order, true, options);
+  }
   /** Reads order state without dispatching a new order or returning credentials. */
   async get(operationId: string, options?: CallOptions): Promise<Order> {
     const id = canonicalUuid(operationId, 'operationId');
@@ -310,20 +333,58 @@ export class OrderOperations {
   ): Promise<OrderResult> {
     guardOrder(order);
     const wallet = canonicalUuid(walletId, 'walletId');
+    return this.dispatch(
+      '/v1/wallets/{walletId}/orders',
+      `/v1/wallets/${wallet}/orders`,
+      operationId,
+      () => ({
+        cardId: canonicalUuid(order.cardId, 'cardId'),
+        quantity: order.quantity,
+        expectedUnitPrice: order.expectedUnitPrice.toJSON(),
+        ...orderTail(order),
+      }),
+      resuming,
+      options,
+    );
+  }
+  private async sendBulk(
+    walletId: string,
+    operationId: string,
+    order: CreateBulkOrderRequest,
+    resuming: boolean,
+    options?: CallOptions,
+  ): Promise<OrderResult> {
+    guardBulkOrder(order);
+    const wallet = canonicalUuid(walletId, 'walletId');
+    return this.dispatch(
+      '/v1/wallets/{walletId}/bulk-orders',
+      `/v1/wallets/${wallet}/bulk-orders`,
+      operationId,
+      () => ({
+        lines: order.lines.map((line) => ({
+          cardId: canonicalUuid(line.cardId, 'cardId'),
+          quantity: line.quantity,
+          expectedUnitPrice: line.expectedUnitPrice.toJSON(),
+        })),
+        ...orderTail(order),
+      }),
+      resuming,
+      options,
+    );
+  }
+  /** One path for both kinds of order: what an answer means never depends on how many cards were ordered. */
+  private async dispatch(
+    route: string,
+    path: string,
+    operationId: string,
+    bodyOf: () => object,
+    resuming: boolean,
+    options?: CallOptions,
+  ): Promise<OrderResult> {
     const operation = canonicalUuid(operationId, 'operationId');
-    const card = canonicalUuid(order.cardId, 'cardId');
     let bytes: Uint8Array;
     try {
-      bytes = new TextEncoder().encode(
-        JSON.stringify({
-          cardId: card,
-          quantity: order.quantity,
-          expectedUnitPrice: order.expectedUnitPrice.toJSON(),
-          expectedTotal: order.expectedTotal.toJSON(),
-          ...(order.externalReference === undefined ? {} : { externalReference: order.externalReference }),
-          useAllowedDebt: order.useAllowedDebt ?? false,
-        }),
-      );
+      bytes = new TextEncoder().encode(JSON.stringify(bodyOf()));
     } catch (cause) {
       throw new RequestSigningError(cause);
     }
@@ -335,8 +396,8 @@ export class OrderOperations {
     try {
       const { response, body } = await this.transport.send({
         method: 'POST',
-        route: '/v1/wallets/{walletId}/orders',
-        path: `/v1/wallets/${wallet}/orders`,
+        route,
+        path,
         profile: 'OrderMutation',
         operationId: operation,
         body: bytes,
@@ -585,6 +646,38 @@ function guardOrder(order: CreateOrderRequest): void {
     throw new TypeError('ExpectedTotal must equal unit price multiplied by quantity.');
   if (order.expectedUnitPrice.currency !== order.expectedTotal.currency)
     throw new TypeError('Order prices must use the same currency.');
+}
+function guardBulkOrder(order: CreateBulkOrderRequest): void {
+  const lines: readonly BulkOrderLineRequest[] = Array.isArray(order.lines) ? order.lines : [];
+  if (lines.length < 1 || lines.length > MAX_BULK_ORDER_LINES)
+    throw new RangeError(`A bulk order takes 1 to ${String(MAX_BULK_ORDER_LINES)} lines.`);
+  if (!(order.expectedTotal instanceof Money)) throw new TypeError('Order prices must be Money values.');
+  const cards = new Set<string>();
+  let quantity = 0;
+  for (const line of lines) {
+    if (!Number.isInteger(line.quantity) || line.quantity < 1)
+      throw new RangeError('Every line must be for at least one card.');
+    if (!(line.expectedUnitPrice instanceof Money)) throw new TypeError('Order prices must be Money values.');
+    if (BigInt(line.expectedUnitPrice.amount.replace('.', '')) <= 0n)
+      throw new RangeError('ExpectedUnitPrice must be greater than zero.');
+    if (line.expectedUnitPrice.currency !== order.expectedTotal.currency)
+      throw new TypeError('Order prices must use the same currency.');
+    cards.add(canonicalUuid(line.cardId, 'cardId'));
+    quantity += line.quantity;
+  }
+  if (cards.size !== lines.length) throw new TypeError('Each card appears in one line only.');
+  if (quantity > MAX_BULK_ORDER_CARDS)
+    throw new RangeError(`A bulk order takes at most ${String(MAX_BULK_ORDER_CARDS)} cards over all its lines.`);
+  if (bulkOrderTotal(lines).amount !== order.expectedTotal.amount)
+    throw new TypeError('ExpectedTotal must equal the sum of the lines; use bulkOrderTotal.');
+}
+/** The members both kinds of order end with, in the contract's order. */
+function orderTail(order: CreateOrderRequest | CreateBulkOrderRequest): object {
+  return {
+    expectedTotal: order.expectedTotal.toJSON(),
+    ...(order.externalReference === undefined ? {} : { externalReference: order.externalReference }),
+    useAllowedDebt: order.useAllowedDebt ?? false,
+  };
 }
 function reportOutcome<T extends OrderResult>(transport: PartnerTransport, operationId: string, result: T): T {
   safeCounter('anis.partners.order.outcomes', {

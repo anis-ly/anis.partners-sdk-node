@@ -37,7 +37,7 @@ export {
   ResourceNotFoundError,
   ValidationFailedError,
 } from './errors/anis-api-error.js';
-export type { OrderRefusalOutcome } from './errors/anis-api-error.js';
+export type { OrderRefusalOutcome, RefusedOrderLine } from './errors/anis-api-error.js';
 export { ERROR_CODES } from './errors/error-codes.generated.js';
 export type { ErrorCode } from './errors/error-codes.generated.js';
 export { UnverifiableResponseError } from './verification/unverifiable-response-error.js';
@@ -62,7 +62,15 @@ export type {
   RevealedCredential,
   RevealedCredentialCollection,
 } from './models/cards.js';
-export type { CreateOrderRequest, Order, OrderStatus } from './models/orders.js';
+export type {
+  BulkOrderLineRequest,
+  CreateBulkOrderRequest,
+  CreateOrderRequest,
+  Order,
+  OrderLine,
+  OrderStatus,
+} from './models/orders.js';
+export { bulkOrderTotal, MAX_BULK_ORDER_CARDS, MAX_BULK_ORDER_LINES } from './models/orders.js';
 export type { PartnerJwk, PublishedSigningKey, SigningKeySet, RevokedSigningKey } from './verification/partner-jwk.js';
 export type {
   OrderCompleted,
