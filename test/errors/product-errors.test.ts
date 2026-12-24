@@ -62,8 +62,8 @@ describe('product error representations', () => {
     const catalogue = JSON.parse(
       readFileSync(new URL('../../contracts/error-catalogue.json', import.meta.url), 'utf8'),
     ) as { representations: { publicCode: string; httpStatus: number }[] };
-    // 39 baseline codes + 7 product codes + 2 network codes known to the generator.
-    expect(ERROR_CODES).toHaveLength(48);
+    // 39 baseline codes + 7 product codes + 2 transfer operator codes + 2 network codes known to the generator.
+    expect(ERROR_CODES).toHaveLength(50);
     for (const { code, status, guidance } of errors)
       expect(catalogue.representations.find((entry) => entry.publicCode === code)).toEqual({
         publicCode: code,

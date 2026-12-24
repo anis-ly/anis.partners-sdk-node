@@ -83,7 +83,7 @@ CommonJS users can load the package with: `const { AnisPartnersClient } = requir
 
 ## What is covered
 
-The published API routes are grouped under `access`, `profile`, `wallets`, `catalogue`, `orders`, `ownedCards`, `diagnostics`, `meterCharges`, `directRechargeProducts`, `directRecharges`, `webhookEndpoint` and `webhookEvents`, with `AnisEnrollmentClient` for enrollment. Lists can be consumed page by page with `listPage({ cursor, signal })` or walked as an `AsyncIterable` with `list()`.
+The published API routes are grouped under `access`, `profile`, `wallets`, `catalogue`, `orders`, `ownedCards`, `diagnostics`, `meterCharges`, `directRechargeProducts`, `directRecharges`, `operatorExchanges`, `webhookEndpoint` and `webhookEvents`, with `AnisEnrollmentClient` for enrollment. Lists can be consumed page by page with `listPage({ cursor, signal })` or walked as an `AsyncIterable` with `list()`.
 
 ## Meter charges, direct recharge and notifications
 
@@ -129,6 +129,8 @@ else console.log('Not placed', result.refusal.code);
 The meter number is a string so leading zeros are kept. Tokens and credited amounts are secrets and exact decimal strings; do not log them. `client.meterCharges.getMeterCharges(walletId, options)` walks a wallet's charge history (31 days at a time) without receipts.
 
 ### Direct recharge
+
+`client.operatorExchanges` is only for a company Anis assigned a transfer to: it lists and reads every exchange on it and asks for refunds. `requestRefund` answers that the request waits for a decision, not that money moved; repeat the same key and request after a timeout.
 
 `client.directRechargeProducts` lists products, their recipient fields, locations and a quote. `client.directRecharges` places the direct recharge, recovers it, reads it and, while Anis has paused it for bad recipient data (`suspendedDataError`), corrects the recipient.
 

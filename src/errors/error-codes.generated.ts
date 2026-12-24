@@ -38,6 +38,8 @@ export const ERROR_CODES = [
   'purchase_not_allowed',
   'quantity_unavailable',
   'rate_limited',
+  'refund_not_allowed',
+  'refund_request_pending',
   'replay_detected',
   'request_timeout',
   'resource_not_found',

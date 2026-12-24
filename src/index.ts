@@ -105,12 +105,14 @@ export { AnisPartnersTelemetry } from './observability/telemetry-names.js';
 export * from './models/meter-charges.js';
 export * from './models/direct-recharge-products.js';
 export * from './models/direct-recharges.js';
+export * from './models/operator-exchanges.js';
 export * from './models/webhooks.js';
 export * from './operations/product-results.js';
 export {
   MeterChargeOperations,
   DirectRechargeProductOperations,
   DirectRechargeOperations,
+  OperatorExchangeOperations,
   WebhookEndpointOperations,
   WebhookEventOperations,
 } from './operations/operations.js';
@@ -119,6 +121,7 @@ export type {
   DirectRechargeProductsOptions,
   DirectRechargeLocationsOptions,
   DirectRechargesOptions,
+  OperatorExchangesOptions,
   WebhookEventsOptions,
 } from './operations/operations.js';
 export { PartnerWebhookVerifier } from './verification/partner-webhook-verifier.js';

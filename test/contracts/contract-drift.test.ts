@@ -59,19 +59,19 @@ const isSdkRoute = (method: string, path: string) => !STAGING_TEST_ONLY_ROUTES.i
 describe('contract drift', () => {
   it('pins the final owner contract bytes', () => {
     for (const [file, expected] of [
-      ['partner-public-v1.json', '9eab73799b3ae48c04583c3c5dae89bb281ab1610882210f4ec36a1ea0006e18'],
-      ['error-catalogue.json', '4048623c5c72688fe7debc4ac62d6294025f2e28403ad29f5e7716e8b2050229'],
+      ['partner-public-v1.json', '36a8bc9c73b2198a661f54befeba3c6cf9921be898fd4b930de398d9f8b73283'],
+      ['error-catalogue.json', 'b4c3388500b4735ffa560b010aaee78e52867098d5db10015a92787ba9fe03c3'],
     ] as const)
       expect(createHash('sha256').update(readFileSync(new URL(`../../contracts/${file}`, import.meta.url))).digest('hex'))
         .toBe(expected);
   });
-  it('pins all 43 gateway routes and 22 signed answers before the exact staging-only exclusion', () => {
+  it('pins all 46 gateway routes and 25 signed answers before the exact staging-only exclusion', () => {
     const published = Object.entries(openApi.paths).flatMap(([path, operations]) =>
       Object.entries(operations).filter(([method]) => ['get', 'post', 'put', 'patch', 'delete'].includes(method))
         .map(([method, operation]) => ({ route: `${method.toUpperCase()} ${path}`, signed: operation['x-anis-route']?.signsResponse })),
     );
-    expect(published).toHaveLength(43);
-    expect(published.filter((entry) => entry.signed)).toHaveLength(22);
+    expect(published).toHaveLength(46);
+    expect(published.filter((entry) => entry.signed)).toHaveLength(25);
     expect(published.filter((entry) => !entry.signed)).toHaveLength(21);
     const sdk = PARTNER_ROUTES.map((entry) => `${entry.method} ${entry.template}`);
     expect(published.filter((entry) => !sdk.includes(entry.route)).map((entry) => entry.route).sort())
@@ -79,8 +79,8 @@ describe('contract drift', () => {
   });
 
   it('retains the 22 baseline routes, the bulk order route and exactly 17 product routes', () => {
-    expect(PARTNER_ROUTES).toHaveLength(40);
-    expect(PARTNER_ROUTES.filter((route) => route.signedResponse)).toHaveLength(20);
+    expect(PARTNER_ROUTES).toHaveLength(43);
+    expect(PARTNER_ROUTES.filter((route) => route.signedResponse)).toHaveLength(23);
     expect(PARTNER_ROUTES.filter((route) => !route.signedResponse)).toHaveLength(20);
   });
 
@@ -88,8 +88,8 @@ describe('contract drift', () => {
         const expected = JSON.parse(readFileSync(new URL('./product-route-fixtures.json', import.meta.url), 'utf8')) as {
       method: string; template: string; scope: string | null; walletBound: boolean; routeId: string;
     }[];
-    expect(expected).toHaveLength(17);
-    expect(new Set(expected.map((route) => route.routeId)).size).toBe(17);
+    expect(expected).toHaveLength(20);
+    expect(new Set(expected.map((route) => route.routeId)).size).toBe(20);
     for (const row of expected) {
       const actual = PARTNER_ROUTES.find((route) => route.method === row.method && route.template === row.template);
       expect(actual).toMatchObject(row);
@@ -212,6 +212,9 @@ describe('contract drift', () => {
         'POST /v1/wallets/{walletId}/direct-recharges',
         'GET /v1/direct-recharges/{operationId}',
         'PATCH /v1/direct-recharges/{operationId}/recipient',
+        'GET /v1/operator/exchanges',
+        'GET /v1/operator/exchanges/{exchangeId}',
+        'POST /v1/operator/exchanges/{exchangeId}/refund-requests',
         'PUT /v1/webhook-endpoint',
         'POST /v1/webhook-endpoint/test',
         'POST /v1/webhook-events/{eventId}/redeliver',

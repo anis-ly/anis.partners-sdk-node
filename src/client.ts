@@ -14,6 +14,7 @@ import {
   MeterChargeOperations,
   DirectRechargeProductOperations,
   DirectRechargeOperations,
+  OperatorExchangeOperations,
   WebhookEndpointOperations,
   WebhookEventOperations,
   OrderOperations,
@@ -65,6 +66,8 @@ export class AnisPartnersClient {
   readonly directRechargeProducts: DirectRechargeProductOperations;
   /** Creates, recovers and corrects direct recharges. */
   readonly directRecharges: DirectRechargeOperations;
+  /** For a company that operates a transfer for Anis: its exchanges and refund requests. */
+  readonly operatorExchanges: OperatorExchangeOperations;
   /** Manages the application's webhook endpoint. */
   readonly webhookEndpoint: WebhookEndpointOperations;
   /** Reads delivery state and requests explicit redelivery. */
@@ -79,6 +82,7 @@ export class AnisPartnersClient {
     this.meterCharges = new MeterChargeOperations(transport);
     this.directRechargeProducts = new DirectRechargeProductOperations(transport);
     this.directRecharges = new DirectRechargeOperations(transport);
+    this.operatorExchanges = new OperatorExchangeOperations(transport);
     this.webhookEndpoint = new WebhookEndpointOperations(transport);
     this.webhookEvents = new WebhookEventOperations(transport);
     this.ownedCards = new OwnedCardOperations(transport);

@@ -50,6 +50,14 @@ import {
   type WebhookEventAccepted,
   type WebhookDeliveryStatus,
 } from '../models/webhooks.js';
+import {
+  parseOperatorExchange,
+  parseOperatorRefundAccepted,
+  type OperatorExchange,
+  type OperatorExchangeStatus,
+  type OperatorRefundAccepted,
+  type RequestOperatorRefundRequest,
+} from '../models/operator-exchanges.js';
 import type { MeterChargeResult, DirectRechargeResult, DirectRechargeProcessing } from './product-results.js';
 import type { CallOptions, PageOptions } from './operations.js';
 import type { PartnerTransport } from './partner-transport.js';
@@ -70,6 +78,14 @@ export interface DirectRechargesOptions extends PageOptions {
   /** Inclusive UTC lower bound. */ from?: Date | undefined;
   /** Inclusive UTC upper bound. */ to?: Date | undefined;
   /** Server page size, 1 through 100. */ pageSize?: number | undefined;
+}
+/** Filters of the exchanges an operator runs, retained across continuation pages. */
+export interface OperatorExchangesOptions extends PageOptions {
+  /** One of the transfers this application operates. */ transferId?: string | undefined;
+  /** Exchange state filter. */ status?: Exclude<OperatorExchangeStatus, 'unknown'> | undefined;
+  /** Start of the window by request date; at most 31 days, by default the last 7. */ from?: Date | undefined;
+  /** End of the window by request date. */ to?: Date | undefined;
+  /** Server page size, 1 through 100; 50 by default. */ pageSize?: number | undefined;
 }
 /** Product catalogue filters. */
 export interface DirectRechargeProductsOptions extends PageOptions {
@@ -424,6 +440,77 @@ export class DirectRechargeOperations {
   }
 }
 
+/** For a company that operates a transfer for Anis: every exchange on it, and refund requests. */
+export class OperatorExchangeOperations {
+  /** Shares the signed client pipeline. */
+  constructor(private readonly transport: PartnerTransport) {}
+  /** Reads one page; without a window it covers the last 7 days. */
+  async getOperatorExchangesPage(options?: OperatorExchangesOptions): Promise<ProductPage<OperatorExchange>> {
+    const transferId = options?.transferId === undefined ? undefined : canonicalUuid(options.transferId, 'transferId');
+    return readPage(
+      this.transport,
+      '/v1/operator/exchanges',
+      '/v1/operator/exchanges',
+      { ...listQuery(options), transferId },
+      parseOperatorExchange,
+      options,
+    );
+  }
+  /** Walks the window with the same filters and page size. */
+  async *getOperatorExchanges(options?: OperatorExchangesOptions): AsyncIterable<OperatorExchange> {
+    yield* pages((cursor) => this.getOperatorExchangesPage({ ...options, cursor }), options?.cursor);
+  }
+  /** Reads one exchange with the decisions on the refunds this application asked for. */
+  async get(exchangeId: string, options?: CallOptions): Promise<OperatorExchange> {
+    const id = canonicalUuid(exchangeId, 'exchangeId');
+    return this.transport.json(
+      {
+        method: 'GET',
+        route: '/v1/operator/exchanges/{exchangeId}',
+        path: `/v1/operator/exchanges/${id}`,
+        profile: 'SafeRead',
+        signal: options?.signal,
+      },
+      (value) => sameExchange(parseOperatorExchange(value), id),
+    );
+  }
+  /**
+   * Asks Anis to refund an exchange, once. The answer means the request waits for a decision, not that money moved.
+   *
+   * @remarks After a timeout, a connection failure, `request_timeout` or `dependency_unavailable`, call it again with
+   * the same key and the same request: it answers the same request id.
+   */
+  async requestRefund(
+    exchangeId: string,
+    idempotencyKey: string,
+    request: RequestOperatorRefundRequest,
+    options?: CallOptions,
+  ): Promise<OperatorRefundAccepted> {
+    const id = canonicalUuid(exchangeId, 'exchangeId');
+    const operationId = canonicalUuid(idempotencyKey, 'idempotencyKey');
+    const { response, body } = await this.transport.send({
+      method: 'POST',
+      route: '/v1/operator/exchanges/{exchangeId}/refund-requests',
+      path: `/v1/operator/exchanges/${id}/refund-requests`,
+      profile: 'OrderMutation',
+      operationId,
+      body: productBody(() => ({
+        type: request.type,
+        ...(request.refundedPayout === undefined ? {} : { refundedPayout: request.refundedPayout }),
+        reason: request.reason,
+      })),
+      signal: options?.signal,
+    });
+    try {
+      if (response.status !== 202) throw new TypeError('A refund request must answer 202.');
+      const value: unknown = JSON.parse(new TextDecoder().decode(body));
+      return sameExchange(parseOperatorRefundAccepted(value), id);
+    } catch {
+      throw new MalformedResponseError('refund request acknowledgement');
+    }
+  }
+}
+
 /** Manages the admitted application's single endpoint. */
 export class WebhookEndpointOperations {
   /** Shares the signed client pipeline. */
@@ -540,7 +627,11 @@ function queryPath(path: string, fields: Record<string, string | number | undefi
   for (const [key, value] of Object.entries(fields)) if (value !== undefined) query.set(key, String(value));
   return query.size === 0 ? path : `${path}?${query.toString()}`;
 }
-function listQuery(options?: MeterChargesOptions | DirectRechargesOptions) {
+function sameExchange<T extends { exchangeId: string }>(value: T, exchangeId: string): T {
+  if (value.exchangeId !== exchangeId) throw new TypeError('Mismatched exchange id.');
+  return value;
+}
+function listQuery(options?: MeterChargesOptions | DirectRechargesOptions | OperatorExchangesOptions) {
   return {
     status: options?.status,
     from: options?.from?.toISOString(),

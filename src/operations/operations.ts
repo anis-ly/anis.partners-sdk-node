@@ -721,6 +721,7 @@ export {
   MeterChargeOperations,
   DirectRechargeProductOperations,
   DirectRechargeOperations,
+  OperatorExchangeOperations,
   WebhookEndpointOperations,
   WebhookEventOperations,
 } from './product-resources.js';
@@ -729,5 +730,6 @@ export type {
   DirectRechargeProductsOptions,
   DirectRechargeLocationsOptions,
   DirectRechargesOptions,
+  OperatorExchangesOptions,
   WebhookEventsOptions,
 } from './product-resources.js';
