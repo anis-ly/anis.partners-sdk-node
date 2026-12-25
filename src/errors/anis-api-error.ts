@@ -3,8 +3,20 @@ import { parseProblem, type Problem } from '../models/problem.js';
 import { AnisPartnersError } from './anis-partners-error.js';
 import { retryAfterSeconds } from '../internal/retry-after.js';
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Whether Anis's refusal means the order is closed or may still complete. */
 export type OrderRefusalOutcome = 'notPlaced' | 'unknown';
+
+/** One card that caused the refusal of a bulk order. */
+export interface RefusedOrderLine {
+  /** The card, as sent in its line. */
+  readonly cardId: string;
+  /** Why this card was refused; lines of one order can be refused for different reasons. */
+  readonly code: ErrorCode;
+  /** Exact wire code, including an unknown future value. */
+  readonly rawCode: string;
+}
 
 /** An Anis API refusal with stable machine fields for partner-side branching. */
 export class AnisApiError extends AnisPartnersError {
@@ -28,6 +40,8 @@ export class AnisApiError extends AnisPartnersError {
   readonly isRetryable: boolean;
   /** Whether the refusal leaves an order open for resume. */
   readonly orderOutcome: OrderRefusalOutcome;
+  /** The cards that caused the refusal of a bulk order; empty when it is about the whole order and on other calls. */
+  readonly refusedLines: readonly RefusedOrderLine[];
 
   /**
    * Creates a structured API error from a received problem, verified first when the route's answers are signed.
@@ -46,6 +60,7 @@ export class AnisApiError extends AnisPartnersError {
     this.isReplayed = isReplayed;
     this.isRetryable = RETRYABLE_ERROR_CODES.has(this.code);
     this.orderOutcome = isReplayed ? 'notPlaced' : outcomeOf(this.code);
+    this.refusedLines = refusedLinesOf(problem.extensions);
     if (problem.code !== undefined) {
       this.rawCode = problem.code;
     }
@@ -191,4 +206,15 @@ function errorTypeFor(code: string | undefined): typeof AnisApiError {
     default:
       return AnisApiError;
   }
+}
+
+/** Lenient on purpose: a refusal that cannot name its cards is still the refusal, never a failed call. */
+function refusedLinesOf(extensions: unknown): readonly RefusedOrderLine[] {
+  const lines = (extensions as { lines?: unknown } | null | undefined)?.lines;
+  if (!Array.isArray(lines)) return [];
+  return lines.flatMap((item: unknown): RefusedOrderLine[] => {
+    const line = item as { cardId?: unknown; code?: unknown } | null | undefined;
+    if (typeof line?.cardId !== 'string' || typeof line.code !== 'string' || !UUID.test(line.cardId)) return [];
+    return [{ cardId: line.cardId.toLowerCase(), code: parseErrorCode(line.code), rawCode: line.code }];
+  });
 }

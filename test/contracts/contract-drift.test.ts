@@ -59,28 +59,28 @@ const isSdkRoute = (method: string, path: string) => !STAGING_TEST_ONLY_ROUTES.i
 describe('contract drift', () => {
   it('pins the final owner contract bytes', () => {
     for (const [file, expected] of [
-      ['partner-public-v1.json', '1eb3aeaf583cf3c0d1cd01b68e697e241ced5995a002d61cf26e11325ad106e0'],
+      ['partner-public-v1.json', '9eab73799b3ae48c04583c3c5dae89bb281ab1610882210f4ec36a1ea0006e18'],
       ['error-catalogue.json', '4048623c5c72688fe7debc4ac62d6294025f2e28403ad29f5e7716e8b2050229'],
     ] as const)
       expect(createHash('sha256').update(readFileSync(new URL(`../../contracts/${file}`, import.meta.url))).digest('hex'))
         .toBe(expected);
   });
-  it('pins all 42 gateway routes and 21 signed answers before the exact staging-only exclusion', () => {
+  it('pins all 43 gateway routes and 22 signed answers before the exact staging-only exclusion', () => {
     const published = Object.entries(openApi.paths).flatMap(([path, operations]) =>
       Object.entries(operations).filter(([method]) => ['get', 'post', 'put', 'patch', 'delete'].includes(method))
         .map(([method, operation]) => ({ route: `${method.toUpperCase()} ${path}`, signed: operation['x-anis-route']?.signsResponse })),
     );
-    expect(published).toHaveLength(42);
-    expect(published.filter((entry) => entry.signed)).toHaveLength(21);
+    expect(published).toHaveLength(43);
+    expect(published.filter((entry) => entry.signed)).toHaveLength(22);
     expect(published.filter((entry) => !entry.signed)).toHaveLength(21);
     const sdk = PARTNER_ROUTES.map((entry) => `${entry.method} ${entry.template}`);
     expect(published.filter((entry) => !sdk.includes(entry.route)).map((entry) => entry.route).sort())
       .toEqual([...STAGING_TEST_ONLY_ROUTES].sort());
   });
 
-  it('retains the 22 baseline routes and adds exactly 17 product routes', () => {
-    expect(PARTNER_ROUTES).toHaveLength(39);
-    expect(PARTNER_ROUTES.filter((route) => route.signedResponse)).toHaveLength(19);
+  it('retains the 22 baseline routes, the bulk order route and exactly 17 product routes', () => {
+    expect(PARTNER_ROUTES).toHaveLength(40);
+    expect(PARTNER_ROUTES.filter((route) => route.signedResponse)).toHaveLength(20);
     expect(PARTNER_ROUTES.filter((route) => !route.signedResponse)).toHaveLength(20);
   });
 
@@ -218,6 +218,7 @@ describe('contract drift', () => {
         'POST /v1/application/suspend',
         'POST /v1/keys/{keyId}/revoke',
         'POST /v1/wallets/{walletId}/orders',
+        'POST /v1/wallets/{walletId}/bulk-orders',
         'GET /v1/orders/{operationId}',
         'POST /v1/wallets/{walletId}/owned-cards/{soldCardId}/reveal',
         'POST /v1/wallets/{walletId}/invoices/{invoiceId}/owned-cards/reveal',

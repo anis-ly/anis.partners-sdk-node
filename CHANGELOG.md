@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `orders.createBulk` and `orders.resumeBulk`: buy 1 to 20 different cards, at most 100 cards in all, in one order on one invoice, all or nothing. The outcomes and the recovery rule are those of `create`.
+- `bulkOrderTotal` adds the lines up exactly.
+- `Order.lines` on every answer to a bulk order; `cardId` and `quantity` stay for an order of one card.
+- `AnisApiError.refusedLines` names each card that caused the refusal of a bulk order, with its own code.
+
 ## [2.3.0] - 2026-11-11
 
 ### Added

@@ -55,6 +55,38 @@ switch (result.kind) {
 }
 ```
 
+## Several cards in one order
+
+`createBulk` buys several different cards on **one invoice, all or nothing**: every card is sold, or nothing is sold or charged.
+
+```ts
+import type { AnisPartnersClient, CatalogueCard } from '@anis-ly/partners';
+import { bulkOrderTotal } from '@anis-ly/partners';
+
+export async function buyTogether(
+  client: AnisPartnersClient,
+  walletId: string,
+  operationId: string, // persisted, with the request, before this call
+  cards: readonly { card: CatalogueCard; quantity: number }[],
+) {
+  const lines = cards.map(({ card, quantity }) => {
+    if (!card.unitPrice) throw new Error(`Card ${card.id} cannot be sold to this wallet.`);
+    return { cardId: card.id, quantity, expectedUnitPrice: card.unitPrice };
+  });
+  const result = await client.orders.createBulk(walletId, operationId, { lines, expectedTotal: bulkOrderTotal(lines) });
+  if (result.kind === 'notPlaced')
+    for (const line of result.refusal.refusedLines) console.log('Refused:', line.cardId, line.code);
+  return result;
+}
+```
+
+- 1 to 20 lines, each card once, one currency, and at most 100 cards over all the lines. The SDK checks these and the total before anything is sent.
+- The outcomes are the same five. To recover, call `resumeBulk` with the same id and the same lines. An id already used for `create` is refused here as `idempotency_conflict`, and the other way round.
+- `order.lines` replaces `cardId` and `quantity`. Every credential names its card in `card.id`, which matches one line.
+- `refusal.refusedLines` names **each** card that caused the refusal, with its own code, so you can order the others under a **new** id. It is empty when the refusal is about the whole order, such as the balance.
+
+## Values and refusals
+
 `Money` accepts decimal strings only and at most three fractional digits. `useAllowedDebt` defaults to false; set it only when the purchase is intended to use the owner's allowed debt balance.
 
 The SDK does not generate or persist operation ids: create a fresh UUID v4 for each new purchase and keep it with the exact request. Invalid ids and local order values reject the Promise directly with `TypeError` or `RangeError` before anything is sent; they are not `OrderResult` values. A `RequestSigningError` also rejects before sending, but only after the inputs are valid, when signing or request construction fails. A verified order refusal is returned as a result. Set `externalReference` only to a short partner reference for reconciliation; never put credentials or personal data there. If Anis returns `allowed_debt_consent_required` (HTTP 402), enable `useAllowedDebt` only when the owner has explicitly authorized that purchase to use allowed debt.

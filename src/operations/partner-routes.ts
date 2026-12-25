@@ -64,6 +64,7 @@ export const PARTNER_ROUTES = [
     signedResponse: false,
   },
   { method: 'POST', template: '/v1/wallets/{walletId}/orders', profile: 'OrderMutation', signedResponse: true },
+  { method: 'POST', template: '/v1/wallets/{walletId}/bulk-orders', profile: 'OrderMutation', signedResponse: true },
   { method: 'GET', template: '/v1/orders/{operationId}', profile: 'SafeRead', signedResponse: true },
   { method: 'GET', template: '/v1/wallets/{walletId}/owned-cards', profile: 'SafeRead', signedResponse: false },
   {
