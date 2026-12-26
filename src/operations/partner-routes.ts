@@ -244,33 +244,6 @@ export const PARTNER_ROUTES = [
     scope: null,
     walletBound: false,
   },
-  {
-    method: 'GET',
-    template: '/v1/operator/exchanges',
-    profile: 'SafeRead',
-    signedResponse: true,
-    routeId: 'partner.operator-exchanges.getOperatorExchanges',
-    scope: 'operator_exchanges:read',
-    walletBound: false,
-  },
-  {
-    method: 'GET',
-    template: '/v1/operator/exchanges/{exchangeId}',
-    profile: 'SafeRead',
-    signedResponse: true,
-    routeId: 'partner.operator-exchanges.read',
-    scope: 'operator_exchanges:read',
-    walletBound: false,
-  },
-  {
-    method: 'POST',
-    template: '/v1/operator/exchanges/{exchangeId}/refund-requests',
-    profile: 'OrderMutation',
-    signedResponse: true,
-    routeId: 'partner.operator-exchanges.refund-requests.create',
-    scope: 'operator_refunds:create',
-    walletBound: false,
-  },
 ] as const satisfies readonly PartnerRoute[];
 
 /**

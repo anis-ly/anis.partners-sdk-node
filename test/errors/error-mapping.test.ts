@@ -56,8 +56,6 @@ const decisions: Record<string, { error: ErrorConstructor; outcome: OrderRefusal
   invoice_reveal_limit_exceeded: { error: AnisApiError, outcome: 'notPlaced' },
   key_not_revocable: { error: AnisApiError, outcome: 'notPlaced' },
   network_not_removable: { error: AnisApiError, outcome: 'notPlaced' },
-  refund_not_allowed: { error: AnisApiError, outcome: 'notPlaced' },
-  refund_request_pending: { error: AnisApiError, outcome: 'notPlaced' },
   partner_network_limit_reached: { error: AnisApiError, outcome: 'notPlaced' },
   key_duplicate: { error: EnrollmentRefusedError, outcome: 'notPlaced' },
   key_proof_invalid: { error: EnrollmentRefusedError, outcome: 'notPlaced' },

@@ -79,8 +79,6 @@ This table is generated from `contracts/error-catalogue.json`. â€œOrder placed?â
 | `direct_recharge_product_unavailable` |       409 | `AnisApiError`               | No        | No; final refusal                                             |
 | `amount_out_of_range`                 |       422 | `AnisApiError`               | No        | No; final refusal                                             |
 | `direct_recharge_not_suspended`       |       409 | `AnisApiError`               | No        | Recipient change refused; read the direct recharge            |
-| `refund_request_pending`              |       409 | `AnisApiError`               | No        | Not a purchase; a refund request already waits                |
-| `refund_not_allowed`                  |       409 | `AnisApiError`               | No        | Not a purchase; read the exchange                             |
 | `webhook_endpoint_invalid`            |       422 | `AnisApiError`               | No        | Not a purchase                                                |
 | `webhook_endpoint_unverified`         |       409 | `AnisApiError`               | No        | Not a purchase                                                |
 | `dependency_unavailable`              |       503 | `DependencyUnavailableError` | Yes       | May be unknown; resume same id                                |

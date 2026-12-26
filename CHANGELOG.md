@@ -9,8 +9,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `orders.createBulk` and `orders.resumeBulk`: buy 1 to 20 different cards, at most 100 cards in all, in one order on one invoice, all or nothing. The outcomes and the recovery rule are those of `create`.
 - `bulkOrderTotal` adds the lines up exactly.
 - `Order.lines` on every answer to a bulk order; `cardId` and `quantity` stay for an order of one card.
-- `operatorExchanges`, for a company that operates a transfer for Anis: list and read the exchanges on it, and ask for a refund. `requestRefund` answers when the request is accepted for a decision, not when money moved.
-- The error codes `refund_request_pending` and `refund_not_allowed`.
 - `DirectRechargeRecipientField.isRequired` says whether a create must carry a value; an optional field may be left out or sent empty.
 - `DirectRecharge.contactPhone`, `referenceNumber` and `paymentFailureReason` on a full read, and `DirectRechargeSummary.price`, `commission`, `exchangeRate` and `note` on a list item. All of them are optional.
 - `AnisApiError.refusedLines` names each card that caused the refusal of a bulk order, with its own code.
