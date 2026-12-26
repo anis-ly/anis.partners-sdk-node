@@ -66,8 +66,9 @@ export const product = {
       order: 1,
       validation: '^01[0-9]{9}$',
       validationMessage: { ar: 'رقم غير صحيح' },
+      isRequired: true,
     },
-    { key: 'recipient_location', name: { en: 'City' }, kind: 'list', for: 'recipient', order: 2 },
+    { key: 'recipient_location', name: { en: 'City' }, kind: 'list', for: 'recipient', order: 2, isRequired: false },
     { key: 'Note', name: { en: 'Note' }, kind: 'note', for: 'sender', order: 3 },
   ],
 };

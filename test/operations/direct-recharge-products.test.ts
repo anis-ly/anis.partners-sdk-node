@@ -31,6 +31,7 @@ describe('direct recharge products', () => {
       { kind: 'list' },
       { kind: 'note', for: 'sender' },
     ]);
+    expect(read.recipientFields.map((field) => field.isRequired)).toEqual([true, false, undefined]);
     expect(fake.requests[0]?.url.pathname).toBe(`/v1/wallets/${walletId}/direct-recharge-products/${productId}`);
   });
   it('walks searched locations, encoding Arabic and opaque cursors exactly once', async () => {

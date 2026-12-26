@@ -87,6 +87,10 @@ export interface DirectRechargeSummary {
   /** Genesis instant. */ requestedAt: Date;
   /** Completion instant when provided. */ completedAt?: Date;
   /** Whether the owner reports a partial refund. */ hasPartialRefund: boolean;
+  /** Recorded price before the commission, when stated. */ price?: Money;
+  /** Recorded commission, when stated. */ commission?: Money;
+  /** Recorded decimal rate, when stated. */ exchangeRate?: string;
+  /** Optional note. */ note?: string;
 }
 /** Full application-scoped owner read. */
 export interface DirectRecharge extends Omit<DirectRechargeSummary, 'hasPartialRefund'> {
@@ -99,6 +103,9 @@ export interface DirectRecharge extends Omit<DirectRechargeSummary, 'hasPartialR
   /** Optional uploaded delivery proof. */ proofUrl?: string;
   /** Optional suspension or rejection reason. */ reason?: string;
   /** Conditional partial-refund details. */ partialRefund?: DirectRechargePartialRefund;
+  /** Phone Anis may call about this order. Personal data. */ contactPhone?: string;
+  /** Provider's reference, once Anis has recorded it. */ referenceNumber?: string;
+  /** Why the wallet payment failed; only on paymentFailed. */ paymentFailureReason?: string;
 }
 
 /** Parses explicit merged state spellings with a future-value fallback. */
@@ -174,7 +181,18 @@ function parseCommon(value: unknown): Omit<DirectRechargeSummary, 'hasPartialRef
 /** Parses the list summary independently of full owner reads. */
 export function parseDirectRechargeSummary(value: unknown): DirectRechargeSummary {
   const o = asObject(value, 'DirectRechargeSummary');
-  return { ...parseCommon(o), hasPartialRefund: requiredBoolean(o, 'hasPartialRefund', 'DirectRechargeSummary') };
+  const price = optionalParsed(o.price, parseMoney);
+  const commission = optionalParsed(o.commission, parseMoney);
+  const exchangeRate = optionalString(o, 'exchangeRate', 'DirectRechargeSummary');
+  const note = optionalString(o, 'note', 'DirectRechargeSummary');
+  return {
+    ...parseCommon(o),
+    hasPartialRefund: requiredBoolean(o, 'hasPartialRefund', 'DirectRechargeSummary'),
+    ...(price === undefined ? {} : { price }),
+    ...(commission === undefined ? {} : { commission }),
+    ...(exchangeRate === undefined ? {} : { exchangeRate }),
+    ...(note === undefined ? {} : { note }),
+  };
 }
 /** Parses a full owner read, rejecting incomplete financial data. */
 export function parseDirectRecharge(value: unknown): DirectRecharge {
@@ -183,6 +201,9 @@ export function parseDirectRecharge(value: unknown): DirectRecharge {
   const proofUrl = optionalString(o, 'proofUrl', 'DirectRecharge');
   const reason = optionalString(o, 'reason', 'DirectRecharge');
   const partialRefund = optionalParsed(o.partialRefund, parseDirectRechargePartialRefund);
+  const contactPhone = optionalString(o, 'contactPhone', 'DirectRecharge');
+  const referenceNumber = optionalString(o, 'referenceNumber', 'DirectRecharge');
+  const paymentFailureReason = optionalString(o, 'paymentFailureReason', 'DirectRecharge');
   return {
     ...parseCommon(o),
     walletId: requiredUuid(o, 'walletId', 'DirectRecharge'),
@@ -194,5 +215,8 @@ export function parseDirectRecharge(value: unknown): DirectRecharge {
     ...(proofUrl === undefined ? {} : { proofUrl }),
     ...(reason === undefined ? {} : { reason }),
     ...(partialRefund === undefined ? {} : { partialRefund }),
+    ...(contactPhone === undefined ? {} : { contactPhone }),
+    ...(referenceNumber === undefined ? {} : { referenceNumber }),
+    ...(paymentFailureReason === undefined ? {} : { paymentFailureReason }),
   };
 }
