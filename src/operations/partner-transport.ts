@@ -116,6 +116,7 @@ export class PartnerTransport {
         headers.set('Accept-Encoding', 'identity');
         headers.set('User-Agent', SDK_USER_AGENT);
         if (this.settings.acceptLanguage) headers.set('Accept-Language', this.settings.acceptLanguage);
+        if (this.settings.svgCardIcons) headers.set('X-Image-Set', 'svg');
         if (request.enrollmentToken !== undefined)
           headers.set('Authorization', `Enrollment ${request.enrollmentToken}`);
         if (body.length > 0) headers.set('Content-Type', 'application/json');

@@ -70,6 +70,7 @@ const client = AnisPartnersClient.create({
     authority: setting('ANIS_PARTNERS_AUTHORITY'),
     signatureLifetimeSeconds: 60,
     acceptLanguage: 'en',
+    svgCardIcons: true, // SVG card logos; leave it out for PNG or JPEG
     signingKeyCacheSeconds: 300,
     timeoutMs: 30_000,
   },
