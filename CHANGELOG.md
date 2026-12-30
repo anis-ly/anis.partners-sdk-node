@@ -2,7 +2,9 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.4.0-beta.1] - 2026-12-30
+
+A beta for testing: details may still change before 2.4.0. Bulk orders are not open in production yet; until they are, use a test environment. The new card icons may still come back as the older images in production.
 
 ### Added
 

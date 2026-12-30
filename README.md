@@ -1,5 +1,9 @@
 # Anis Partner SDK for Node.js
 
+> **Beta.** 2.4.0-beta.1 is a test version and may still change. For live integrations use the stable **2.3.0**. Its new features
+> work only where Anis has opened them: bulk orders are not open in production yet, and the new card icons may still
+> come back as the older images there. See the [changelog](https://github.com/anis-ly/anis.partners-sdk-node/blob/v2.4.0-beta.1/CHANGELOG.md).
+
 The `@anis-ly/partners` package calls the Anis Partner API with signed requests, verifies every signed answer before parsing it, and returns typed models and order outcomes. It targets Node.js 22 and later.
 
 > **Disclaimer.** This SDK is an optional helper provided free of charge under the MIT License, "as is", without
@@ -10,10 +14,10 @@ The `@anis-ly/partners` package calls the Anis Partner API with signed requests,
 > https://developers.anis.ly.
 
 ```bash
-npm install @anis-ly/partners@2.3.0
+npm install @anis-ly/partners@2.4.0-beta.1
 ```
 
-Version 2.3.0 uses the `anis-response-v2` verification profile. 1.x is deprecated — upgrade.
+Version 2.4.0-beta.1 uses the `anis-response-v2` verification profile. 1.x is deprecated — upgrade.
 
 The response signing-key document is cached for at most 5 minutes (default and maximum 300 seconds), and unknown key ids trigger at most one re-fetch every 30 seconds per client (key source instance). Anis publishes retired keys for 90 days after retirement and keeps compromised key ids in `revoked[]` for 90 days. See [security and key custody](docs/security.md) for the verification rules.
 
