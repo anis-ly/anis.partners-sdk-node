@@ -85,6 +85,21 @@ describe('AnisPartnersClient transport', () => {
     expect(new Headers(fake.requests[0]?.init.headers).get('Accept-Language')).toBe('ar');
   });
 
+  it.each([
+    ['svg' as const, 'svg'],
+    ['png' as const, 'png'],
+    [undefined, null],
+  ])('asks for the new card icons only when the caller did (%s)', async (cardIcons, sent) => {
+    const fake = await signedFetchDouble(() => ({
+      body: `{"id":"${walletId}","balance":{"amount":"1.000","currency":"LYD"}}`,
+    }));
+    const client = AnisPartnersClient.create({ options: { authority, cardIcons }, signer, fetch: fake.fetcher });
+
+    await client.wallets.get(walletId);
+
+    expect(new Headers(fake.requests[0]?.init.headers).get('X-Image-Set')).toBe(sent);
+  });
+
   it('keeps explicit clients on their own signing key and authority', async () => {
     const first = await signedFetchDouble(() => ({
       body: `{"id":"${walletId}","balance":{"amount":"1.000","currency":"LYD"}}`,

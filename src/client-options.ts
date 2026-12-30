@@ -9,6 +9,8 @@ export interface ClientOptions {
   signatureLifetimeSeconds?: number | undefined;
   /** Optional Arabic or English presentation preference. */
   acceptLanguage?: 'ar' | 'en' | undefined;
+  /** Asks for the new card icons, as SVG or PNG, wherever an answer carries a card `logo`. Without it, or while Anis has that set switched off, they are the older PNG or JPEG images. */
+  cardIcons?: 'svg' | 'png' | undefined;
   /** Lifetime of the published response signing-key document cache: five minutes by default and at most five minutes. */
   signingKeyCacheSeconds?: number | undefined;
   /** Per-request timeout; an order timeout leaves its outcome unknown. */
@@ -25,6 +27,7 @@ export interface ValidatedClientOptions {
   timeoutMs: number;
   name: string;
   acceptLanguage?: 'ar' | 'en' | undefined;
+  cardIcons?: 'svg' | 'png' | undefined;
 }
 
 /** Rejects invalid authorities and stale signature lifetimes before a call can become unverifiable or leave an order unresolved. */
@@ -56,6 +59,9 @@ export function validateClientOptions(options: ClientOptions): ValidatedClientOp
   const acceptLanguage: unknown = (options as { acceptLanguage?: unknown }).acceptLanguage;
   if (acceptLanguage !== undefined && acceptLanguage !== 'ar' && acceptLanguage !== 'en')
     throw new TypeError("acceptLanguage must be either 'ar' or 'en'.");
+  const cardIcons: unknown = (options as { cardIcons?: unknown }).cardIcons;
+  if (cardIcons !== undefined && cardIcons !== 'svg' && cardIcons !== 'png')
+    throw new TypeError("cardIcons must be either 'svg' or 'png'.");
   return {
     authority,
     signatureLifetimeSeconds,
@@ -63,5 +69,6 @@ export function validateClientOptions(options: ClientOptions): ValidatedClientOp
     timeoutMs,
     name: options.name ?? 'default',
     ...(acceptLanguage === undefined ? {} : { acceptLanguage }),
+    ...(cardIcons === undefined ? {} : { cardIcons }),
   };
 }
