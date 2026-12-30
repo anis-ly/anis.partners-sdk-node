@@ -79,8 +79,8 @@ describe('validateClientOptions', () => {
     expect(() =>
       validateClientOptions({ authority: 'https://partners.example', acceptLanguage: 'fr' as 'ar' }),
     ).toThrow(/acceptLanguage/);
-    expect(() =>
-      validateClientOptions({ authority: 'https://partners.example', svgCardIcons: 'svg' as unknown as boolean }),
-    ).toThrow(/svgCardIcons/);
+    expect(() => validateClientOptions({ authority: 'https://partners.example', cardIcons: 'gif' as 'svg' })).toThrow(
+      /cardIcons/,
+    );
   });
 });

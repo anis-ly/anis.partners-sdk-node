@@ -86,13 +86,14 @@ describe('AnisPartnersClient transport', () => {
   });
 
   it.each([
-    [true, 'svg'],
+    ['svg' as const, 'svg'],
+    ['png' as const, 'png'],
     [undefined, null],
-  ])('asks for the SVG card icons only when the caller did (%s)', async (svgCardIcons, sent) => {
+  ])('asks for the new card icons only when the caller did (%s)', async (cardIcons, sent) => {
     const fake = await signedFetchDouble(() => ({
       body: `{"id":"${walletId}","balance":{"amount":"1.000","currency":"LYD"}}`,
     }));
-    const client = AnisPartnersClient.create({ options: { authority, svgCardIcons }, signer, fetch: fake.fetcher });
+    const client = AnisPartnersClient.create({ options: { authority, cardIcons }, signer, fetch: fake.fetcher });
 
     await client.wallets.get(walletId);
 
